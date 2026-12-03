@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun Board(state: PanelState, refresh: () -> Unit, inspect: (Robot) -> Unit, lowOnly: (Boolean) -> Unit) {
+fun Board(state: PanelState, refresh: () -> Unit, inspect: (Robot) -> Unit, lowOnly: (Boolean) -> Unit, markInspected: (String) -> Unit) {
     MaterialTheme {
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -24,6 +24,11 @@ fun Board(state: PanelState, refresh: () -> Unit, inspect: (Robot) -> Unit, lowO
                         Column(Modifier.padding(12.dp)) {
                             Text("Ficha · ${robot.id}", style = MaterialTheme.typography.titleLarge)
                             Text("${robot.sector} · Batería ${robot.battery}%")
+                            val reviewed = robot.id in state.inspected
+                            Text(if (reviewed) "Revisada ✓" else "Pendiente de revisión")
+                            Button(onClick = { markInspected(robot.id) }, enabled = !reviewed) {
+                                Text("Marcar como revisada")
+                            }
                         }
                     }
                 }

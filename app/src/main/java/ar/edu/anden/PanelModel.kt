@@ -15,6 +15,7 @@ data class PanelState(
     val rows: List<Robot> = emptyList(),
     val selectedId: String? = null,
     val lowOnly: Boolean = false,
+    val inspected: Set<String> = emptySet(),
     val busy: Boolean = false,
     val status: String = ""
 ) {
@@ -35,15 +36,28 @@ class PanelModel(app: Application) : AndroidViewModel(app) {
 
     fun showLowOnly(enabled: Boolean) = current.update { it.copy(lowOnly = enabled) }
 
+    fun markInspected(id: String) {
+        viewModelScope.launch {
+            val marks = withContext(Dispatchers.IO) {
+                repo.markInspected(id)
+                repo.inspected()
+            }
+            current.update { it.copy(inspected = marks) }
+        }
+    }
+
     fun load(remote: Boolean) {
         if (current.value.busy) return
         current.update { it.copy(busy = true) }
         viewModelScope.launch {
             try {
-                val rows = withContext(Dispatchers.IO) { if (remote) repo.refresh() else repo.local() }
+                val (rows, marks) = withContext(Dispatchers.IO) {
+                    (if (remote) repo.refresh() else repo.local()) to repo.inspected()
+                }
                 current.update {
                     it.copy(
                         rows = rows,
+                        inspected = marks,
                         // Si la unidad seleccionada ya no está en la ronda, se cierra su ficha.
                         selectedId = it.selectedId?.takeIf { id -> rows.any { robot -> robot.id == id } },
                         status = if (remote) "Actualización recibida" else "Copia local"
