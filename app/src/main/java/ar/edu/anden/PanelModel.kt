@@ -46,6 +46,8 @@ class PanelModel(app: Application) : AndroidViewModel(app) {
                 }
             } catch (cancel: CancellationException) {
                 throw cancel
+            } catch (invalid: InvalidRoundException) {
+                current.update { it.copy(status = invalid.message.orEmpty()) }
             } catch (error: Exception) {
                 current.update { it.copy(status = "Lectura fallida. Podés reintentar.") }
             } finally {

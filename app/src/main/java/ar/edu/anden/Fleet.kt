@@ -10,6 +10,8 @@ import retrofit2.http.GET
 
 data class Robot(val id: String, val sector: String, val battery: Int)
 
+class InvalidRoundException(message: String) : Exception(message)
+
 interface FleetApi {
     @GET("fleet") suspend fun read(): List<Robot>
 }
@@ -55,8 +57,14 @@ class FleetRepository(context: Context) {
         .addConverterFactory(GsonConverterFactory.create()).build().create(FleetApi::class.java)
 
     fun local() = store.read()
+    // La respuesta de la API es entrada externa: se valida antes de tocar la copia local.
     suspend fun refresh(): List<Robot> {
-        store.replace(api.read())
+        val incoming = api.read()
+        val invalid = incoming.firstOrNull { it.battery !in 0..100 }
+        if (invalid != null) throw InvalidRoundException(
+            "Ronda rechazada: ${invalid.id} informa batería ${invalid.battery} % (fuera de 0..100). Se conserva la última copia válida."
+        )
+        store.replace(incoming)
         return local()
     }
     fun close() = store.close()
